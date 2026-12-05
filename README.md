@@ -35,11 +35,14 @@
 
 ## 拿到之后怎么用
 
-产物分三种形态，按你的设备选一个。
+先下载：到 [Releases](https://github.com/kezhou07/srun-login-bnuz/releases/latest) 拿最新的
+`srun-login-bnuz-vX.Y.Z.zip`，三种形态都在这一个包里。
+
+按你的设备选一个：
 
 ### Windows：exe 便携包
 
-目录结构：
+解压 Release 里的 zip，会看到：
 
 ```
 srun-login.exe        ← 双击这个
