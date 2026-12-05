@@ -491,6 +491,13 @@ python srun_login.py --selftest
 
 ---
 
+## 贡献者
+
+- **kezhou07** — 需求提出、真机测试、路由器部署与验收
+- **DeepSeek V4.1 Flash** — Srun 协议实现、排错调试、文档撰写、Windows 打包
+
+---
+
 ## License
 
 MIT
