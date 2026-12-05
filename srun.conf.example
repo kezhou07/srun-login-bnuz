@@ -1,0 +1,21 @@
+{
+  "_说明": "只改 username 和 password 两行，其余全部保持默认。保存后 chmod 600，不要提交到 git。",
+  "_这是": "北京师范大学珠海校区（BNUZ）的预设。外校同学请参考 README 的「适配其他学校」一节。",
+  "_站点参数": "portal / ac_id 已按 BNUZ 填好，不要动",
+
+  "_运营商": "按你的手机套餐改 domain：@cmcc 移动 / @telecom 电信 / @unicom 联通 / 留空 = 不要后缀。不确定就跑一次 --setup 用菜单选",
+
+  "portal": "https://172.31.8.202",
+  "domain": "@cmcc",
+  "ac_id": "8",
+  "ip": "",
+  "verify_ssl": false,
+
+  "_个人参数": "下面两行填你自己的",
+  "username": "",
+  "password": "",
+
+  "_协议常量": "n / type / os / device_name 一般不用改，删掉即用默认值",
+  "n": "200",
+  "type": "1"
+}

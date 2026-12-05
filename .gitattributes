@@ -1,0 +1,14 @@
+# 统一行尾，避免 Windows 上提交后克隆到 Linux 跑不起来
+* text=auto eol=lf
+
+# 脚本按平台固定
+*.sh    text eol=lf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# 二进制不要做行尾转换
+*.exe   binary
+*.ico   binary
+*.png   binary
+*.webp  binary
+*.ipk   binary

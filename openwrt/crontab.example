@@ -1,0 +1,12 @@
+# OpenWrt crontab 示例
+#
+# 每 5 分钟检查一次：srun_login.py 会先查 rad_user_info，
+# 已在线时零开销退出，不会反复刷认证日志。
+#
+# 安装方式：
+#   crontab -e          # 粘贴下面一行
+#   /etc/init.d/cron restart
+#
+# 注意这里的 --config 路径要和 install.sh 安装的位置一致。
+
+*/5 * * * * /usr/bin/python3 /usr/bin/srun_login.py --config /etc/srun.conf >> /tmp/srun.log 2>&1
