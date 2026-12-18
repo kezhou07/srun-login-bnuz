@@ -27,7 +27,7 @@
 | 平台 | 要求 |
 |---|---|
 | Windows | Windows 10 / 11（64 位）。exe 自带 Python 运行时，不用另装 |
-| Android | Android 8 以上，装 Pydroid 3 或 Termux |
+| Android | Android 8 以上；原生 APK（推荐）或 Pydroid 3 / Termux |
 | iOS | iOS 14 以上，装 Pythonista 或 a-Shell |
 | Linux / OpenWrt | Python 3.8 以上；OpenWrt 见 [部署](#openwrt-部署可选) |
 
@@ -100,6 +100,20 @@ ac_id [8]:
 - 浏览器下载被拦 → 右键文件 → 属性 → 勾「解除锁定」
 
 ### Android
+
+#### 原生 Android App（推荐，开发版）
+
+仓库里的 `android/` 目录提供 Kotlin 原生客户端，不依赖 Pydroid 或 Termux：
+
+- 打开即检测 Wi-Fi，未连接时禁用登录按钮。
+- 手动选择运营商（支持自定义后缀），填写学号和密码；高级设置可改认证地址和 `ac_id`。
+- 首次登录成功后加密保存凭据，下次冷启动自动检测/登录。
+- 失败页可返回重填或打开认证网址；成功页显示登录结果、内网 IP 与公网 IP。
+- 内置 WebView；退出账号会注销会话并清除本地凭据与 WebView 数据。
+
+构建方法和安全说明见 [`android/README.md`](android/README.md)。
+
+#### Python 脚本（Pydroid 3 / Termux）
 
 仓库里的 `srun_login.py` 可以直接跑，找一个能运行 Python 的 App：
 

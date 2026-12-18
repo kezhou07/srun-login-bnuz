@@ -16,6 +16,12 @@ srun.conf
 dist/
 build/
 *.spec
+*.apk
+*.aab
+
+# Android
+android/.gradle/
+android/local.properties
 
 # 日志与临时文件
 *.log
