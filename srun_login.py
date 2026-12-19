@@ -43,7 +43,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__version__ = "1.1.7"
+__version__ = "1.0"
 
 # --------------------------------------------------------------------------
 # 默认配置

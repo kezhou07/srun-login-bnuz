@@ -147,7 +147,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:includeFontPadding="false"
-                            android:text="1.0.0 (Build 1)"
+                            android:text="1.0 (Build 1)"
                             android:textColor="@color/text_soft"
                             android:textSize="12.5sp" />
                     </LinearLayout>

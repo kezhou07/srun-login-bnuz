@@ -47,7 +47,7 @@ class AboutActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private var checking = false
     private var latestHtmlUrl: String? = null
-    private var currentVersionName = "1.0.0"
+    private var currentVersionName = "1.0"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,7 +64,7 @@ class AboutActivity : Activity() {
         } catch (ignored: Exception) {
             null
         }
-        val versionName = packageInfo?.versionName?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        val versionName = packageInfo?.versionName?.takeIf { it.isNotBlank() } ?: "1.0"
         val versionCode = try {
             if (packageInfo != null) {
                 @Suppress("DEPRECATION")

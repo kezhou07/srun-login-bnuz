@@ -2,6 +2,8 @@
 
 > **一句话介绍**：面向北京师范大学珠海校区（BNUZ）校园网的 Srun（深澜）自动登录工具，提供 Android 原生客户端与零第三方依赖的 Python 脚本，也支持 Windows 便携版和 OpenWrt 路由器部署。
 
+> **当前版本**：1.0
+
 站点参数（认证地址 `https://172.31.8.202`、`ac_id 8`、运营商后缀）已内置，同校同学**只需填学号和密码**；外校可改配置适配。
 
 ---
@@ -46,7 +48,7 @@ Python 3.8+，纯标准库，零第三方依赖，适用于 Linux / Android（Py
 ### 方式一：下载现成包
 
 到 [Releases](https://github.com/kezhou07/srun-login-bnuz/releases/latest) 下载最新的
-`srun-login-bnuz-vX.Y.Z.zip`，解压后包含：
+`srun-login-bnuz-vX.Y.zip`，解压后包含：
 
 - `srun-login.exe`：Windows 双击运行，无需安装 Python；
 - `srun_login.py` + `srun.conf.example`：Python 脚本与配置模板。
@@ -94,6 +96,7 @@ APK 输出在 `android/app/build/outputs/apk/debug/app-debug.apk`。更多细节
 ```bash
 pip install pyinstaller
 pyinstaller --onefile --console --name srun-login \
+    --version-file win_version_info.txt \
     --add-data "srun.conf.example;." \
     win_entry.py
 ```
