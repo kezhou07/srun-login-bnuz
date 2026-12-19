@@ -5,6 +5,24 @@
 
 ---
 
+## [1.0] - 2026-12-19
+
+当前统一发布版本：Python 脚本、Windows exe 版本资源、Android 客户端均为 `1.0`。
+
+### Added
+
+- Android 原生客户端「师大智连」：登录与退出账号、运营商切换、Keystore 加密保存凭据、
+  冷启动自动登录、关于页与更新检查、帮助页，以及协议与版本比较单元测试。
+- `.github/workflows/android.yml`：Android 单元测试与 debug APK 构建。
+
+### Changed
+
+- 版本号统一为 `1.0`（此前 Python 脚本与 Windows exe 为 `1.1.7`，Android 客户端为 `1.0.0`）。
+- README 补充当前版本 `1.0`，Release 压缩包命名改为 `srun-login-bnuz-vX.Y.zip`，
+  Windows exe 打包命令加入 `--version-file win_version_info.txt`。
+
+> 下方仍保留此前 1.1.x 等版本的历史记录，仅作历史参考；当前对外版本为 1.0。
+
 ## [1.1.7] - 2026-12-05
 
 系统代理导致认证失败，这是实测复现的真 bug。
