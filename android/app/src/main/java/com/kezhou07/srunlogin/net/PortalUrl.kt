@@ -1,9 +1,12 @@
 package com.kezhou07.srunlogin.net
 
 import java.net.URI
+import java.net.URLEncoder
 
 object PortalUrl {
     const val DEFAULT = "https://172.31.8.202"
+    private const val PORTAL_PAGE_PATH = "/srun_portal_pc"
+    private const val PORTAL_THEME = "pro-new"
 
     /**
      * Validate and normalize a portal base URL.
@@ -26,5 +29,21 @@ object PortalUrl {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /**
+     * Build the HTTPS address of the Srun portal web page.
+     *
+     * The portal root is served over HTTPS but redirects to an HTTP copy of
+     * index_1.html, which WebView rejects when cleartext traffic is disabled.
+     * Loading the final portal page directly avoids that HTTP hop.
+     */
+    fun pageUrl(base: String, acId: String): String? {
+        val normalized = normalize(base) ?: return null
+        val id = acId.trim()
+        if (id.isEmpty() || id.any { it.isWhitespace() }) return null
+        return normalized + PORTAL_PAGE_PATH +
+            "?ac_id=" + URLEncoder.encode(id, Charsets.UTF_8.name()) +
+            "&theme=" + PORTAL_THEME
     }
 }

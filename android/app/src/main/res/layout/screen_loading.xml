@@ -10,14 +10,11 @@
     android:visibility="gone">
 
     <ImageView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:background="@drawable/bg_logo"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
         android:contentDescription="@null"
-        android:padding="18dp"
         android:scaleType="fitCenter"
-        android:src="@drawable/ic_wifi"
-        android:tint="@color/white" />
+        android:src="@drawable/ic_app_logo_circle" />
 
     <TextView
         android:layout_width="wrap_content"

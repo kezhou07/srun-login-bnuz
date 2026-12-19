@@ -27,11 +27,14 @@ class WebViewActivity : Activity() {
 
     companion object {
         private const val EXTRA_PORTAL = "extra_portal"
+        private const val EXTRA_AC_ID = "extra_ac_id"
+        private const val DEFAULT_AC_ID = "8"
 
-        fun start(context: Context, portal: String) {
+        fun start(context: Context, portal: String, acId: String) {
             context.startActivity(
                 Intent(context, WebViewActivity::class.java)
                     .putExtra(EXTRA_PORTAL, portal)
+                    .putExtra(EXTRA_AC_ID, acId)
             )
         }
     }
@@ -44,6 +47,8 @@ class WebViewActivity : Activity() {
 
     private var portalUrl = ""
     private var portalHost = ""
+    private var initialPageUrl = ""
+    private var fellBackToPortalRoot = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +66,9 @@ class WebViewActivity : Activity() {
 
         setContentView(R.layout.activity_webview)
         val backButton = findViewById<ImageButton>(R.id.webBackButton)
+        findViewById<View>(R.id.webAboutButton).setOnClickListener {
+            AboutActivity.start(this)
+        }
         webView = findViewById(R.id.webView)
         progress = findViewById(R.id.webProgress)
         errorOverlay = findViewById(R.id.webErrorOverlay)
@@ -76,7 +84,10 @@ class WebViewActivity : Activity() {
         }
 
         setupWebView()
-        webView.loadUrl("$portalUrl/")
+        val acId = intent.getStringExtra(EXTRA_AC_ID)?.trim().orEmpty()
+            .ifEmpty { DEFAULT_AC_ID }
+        initialPageUrl = PortalUrl.pageUrl(portalUrl, acId) ?: "$portalUrl/"
+        webView.loadUrl(initialPageUrl)
     }
 
     @Deprecated("Deprecated in Java")
@@ -151,9 +162,15 @@ class WebViewActivity : Activity() {
                 error: WebResourceError?,
             ) {
                 if (request?.isForMainFrame == true) {
+                    if (fallbackToPortalRootIfNeeded(request.url?.toString())) return
                     val description = error?.description?.toString().orEmpty()
                     showError(
-                        if (description.isBlank()) "页面加载失败" else "页面加载失败：$description"
+                        when {
+                            description.isBlank() -> "页面加载失败"
+                            description.contains("ERR_CLEARTEXT_NOT_PERMITTED") ->
+                                "页面加载失败：认证页面不允许使用 HTTP 明文连接，请检查认证地址。"
+                            else -> "页面加载失败：$description"
+                        }
                     )
                 }
             }
@@ -166,6 +183,7 @@ class WebViewActivity : Activity() {
                 if (request?.isForMainFrame == true) {
                     val status = errorResponse?.statusCode ?: 0
                     if (status >= 400) {
+                        if (fallbackToPortalRootIfNeeded(request.url?.toString())) return
                         showError("页面加载失败（HTTP $status）")
                     }
                 }
@@ -193,6 +211,14 @@ class WebViewActivity : Activity() {
         progress.visibility = View.GONE
         errorText.text = message
         errorOverlay.visibility = View.VISIBLE
+    }
+
+    private fun fallbackToPortalRootIfNeeded(failedUrl: String?): Boolean {
+        if (fellBackToPortalRoot) return false
+        if (failedUrl.isNullOrBlank() || failedUrl != initialPageUrl) return false
+        fellBackToPortalRoot = true
+        webView.loadUrl("$portalUrl/")
+        return true
     }
 
     private fun handleBack() {

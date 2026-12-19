@@ -101,10 +101,13 @@ object AuthEngine {
         return try {
             val client = SrunClient(request.toClientConfig())
             val reply = client.logout(ip)
-            if (reply.success) {
-                LogoutResult.Success
-            } else {
-                LogoutResult.Failure(logoutReason(reply.code))
+            if (!reply.success) return LogoutResult.Failure(logoutReason(reply.code))
+            when (confirmOffline(client, ip)) {
+                true -> LogoutResult.Success
+                false -> LogoutResult.Failure(
+                    "注销请求已发送，但当前设备仍在线，请稍后重试，或打开认证网址在「本地认证 → 自助服务」中下线设备。"
+                )
+                null -> LogoutResult.Failure("无法确认注销结果，请检查网络后重试。")
             }
         } catch (e: SrunNetworkException) {
             LogoutResult.Failure("无法连接认证服务器，请检查网络后重试。")
@@ -112,6 +115,24 @@ object AuthEngine {
             LogoutResult.Failure("认证服务器返回了无法识别的数据，请稍后重试。")
         } catch (e: Exception) {
             LogoutResult.Failure("退出失败，请稍后重试。")
+        }
+    }
+
+    /**
+     * True = confirmed offline, false = still online, null = probe failed.
+     */
+    private fun confirmOffline(client: SrunClient, ip: String): Boolean? {
+        return try {
+            repeat(4) { attempt ->
+                if (!client.queryOnline(ip)) return true
+                if (attempt < 3) Thread.sleep(700)
+            }
+            false
+        } catch (e: SrunException) {
+            null
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
         }
     }
 

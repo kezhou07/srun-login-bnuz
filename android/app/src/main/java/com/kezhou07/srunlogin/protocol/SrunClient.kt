@@ -110,25 +110,33 @@ class SrunClient(private val config: SrunConfig) {
     }
 
     fun onlineCheck(ip: String): Boolean {
+        return try {
+            queryOnline(ip)
+        } catch (e: SrunException) {
+            // The Python implementation treats a failed online probe as
+            // "not online" and lets the login request produce the real error.
+            false
+        }
+    }
+
+    /**
+     * Same probe as [onlineCheck] but propagates network/protocol errors so a
+     * logout confirmation can distinguish "offline" from "could not check".
+     */
+    fun queryOnline(ip: String): Boolean {
         val bare = config.username.substringBefore("@")
         val candidates = if (bare == config.username) listOf(bare) else listOf(bare, config.username)
         for (username in candidates) {
             val ts = System.currentTimeMillis().toString()
-            val reply = try {
-                getJson(
-                    "/cgi-bin/rad_user_info",
-                    linkedMapOf(
-                        "callback" to "cb",
-                        "username" to username,
-                        "ip" to ip,
-                        "_" to ts,
-                    )
+            val reply = getJson(
+                "/cgi-bin/rad_user_info",
+                linkedMapOf(
+                    "callback" to "cb",
+                    "username" to username,
+                    "ip" to ip,
+                    "_" to ts,
                 )
-            } catch (e: SrunException) {
-                // The Python implementation treats a failed online probe as
-                // "not online" and lets the login request produce the real error.
-                return false
-            }
+            )
             if (reply.optString("error") == "ok") {
                 return reply.optString("online_ip") == ip
             }
@@ -137,6 +145,46 @@ class SrunClient(private val config: SrunConfig) {
     }
 
     fun logout(ip: String): SrunReply {
+        // This portal runs in MacAuth mode: the portal's own logout button
+        // unbinds the device through rad_user_dm with a SHA-1 signature. The
+        // plain srun_portal logout is kept as a fallback for other portals.
+        var macReply: SrunReply? = null
+        var macError: SrunException? = null
+        try {
+            macReply = logoutMacAuth(ip)
+            if (macReply.success) return macReply
+        } catch (e: SrunException) {
+            macError = e
+        }
+        return try {
+            val normalReply = logoutNormal(ip)
+            if (normalReply.success) normalReply else macReply ?: normalReply
+        } catch (e: SrunException) {
+            throw macError ?: e
+        }
+    }
+
+    private fun logoutMacAuth(ip: String): SrunReply {
+        val ts = System.currentTimeMillis().toString()
+        val time = (System.currentTimeMillis() / 1000).toString()
+        val username = config.username.substringBefore("@")
+        val unbind = "1"
+        val sign = SrunProtocol.macLogoutSign(time, username, ip, unbind)
+        val raw = rawGet(
+            "/cgi-bin/rad_user_dm",
+            linkedMapOf(
+                "callback" to callback(ts),
+                "ip" to ip,
+                "username" to username,
+                "time" to time,
+                "unbind" to unbind,
+                "sign" to sign,
+            )
+        )
+        return parseLogoutReply(raw)
+    }
+
+    private fun logoutNormal(ip: String): SrunReply {
         val ts = System.currentTimeMillis().toString()
         val raw = rawGet(
             "/cgi-bin/srun_portal",
@@ -149,6 +197,10 @@ class SrunClient(private val config: SrunConfig) {
                 "_" to ts,
             )
         )
+        return parseLogoutReply(raw)
+    }
+
+    private fun parseLogoutReply(raw: String): SrunReply {
         val text = raw.trim()
         if (text.contains("not online", ignoreCase = true)) {
             // Already offline means the desired end state is already reached.

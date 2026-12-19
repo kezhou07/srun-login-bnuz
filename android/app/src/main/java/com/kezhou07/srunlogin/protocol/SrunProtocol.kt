@@ -156,6 +156,23 @@ object SrunProtocol {
         return hex(digest)
     }
 
+    fun sha1Hex(text: String): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest(text.toByteArray(Charsets.UTF_8))
+        return hex(digest)
+    }
+
+    /**
+     * Signature used by the portal's MacAuth logout endpoint:
+     * SHA1(time + username + ip + unbind + time).
+     */
+    fun macLogoutSign(
+        time: String,
+        username: String,
+        ip: String,
+        unbind: String,
+    ): String = sha1Hex(time + username + ip + unbind + time)
+
     fun buildAuth(
         username: String,
         password: String,

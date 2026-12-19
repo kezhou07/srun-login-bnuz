@@ -48,6 +48,19 @@ class SrunProtocolTest {
     }
 
     @Test
+    fun sha1HexMatchesKnownVector() {
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d", SrunProtocol.sha1Hex("abc"))
+    }
+
+    @Test
+    fun macLogoutSignMatchesPortalFormula() {
+        assertEquals(
+            "db23e3e5da098918792cae9727f47684a9502bed",
+            SrunProtocol.macLogoutSign("1700000000", "20231234", "10.1.2.3", "1")
+        )
+    }
+
+    @Test
     fun jsonEscapingMatchesPythonEnsureAscii() {
         assertEquals("\"中文\"".replace("中文", "\\u4e2d\\u6587"), SrunProtocol.jsonQuote("中文"))
         assertEquals("\"\\ud83d\\ude00\"", SrunProtocol.jsonQuote("\uD83D\uDE00"))

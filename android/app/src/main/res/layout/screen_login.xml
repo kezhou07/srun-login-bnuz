@@ -30,12 +30,9 @@
                 android:id="@+id/logo"
                 android:layout_width="56dp"
                 android:layout_height="56dp"
-                android:background="@drawable/bg_logo"
                 android:contentDescription="@null"
-                android:padding="14dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/ic_wifi"
-                android:tint="@color/white" />
+                android:src="@drawable/ic_app_logo_circle" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -49,7 +46,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
                     android:includeFontPadding="false"
-                    android:text="校园网登录"
+                    android:text="师大智连"
                     android:textColor="@color/text_primary"
                     android:textSize="26sp"
                     android:textStyle="bold" />

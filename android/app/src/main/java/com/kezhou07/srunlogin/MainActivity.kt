@@ -42,15 +42,15 @@ class MainActivity : Activity() {
     private enum class OperatorOption(val label: String, val domain: String?) {
         MOBILE("中国移动", "@cmcc"),
         TELECOM("中国电信", "@telecom"),
-        UNICOM("中国联通", "@unicom"),
-        NONE("无后缀", ""),
-        OTHER("其他", null),
+        CAMPUS("校园内网", "@bnuz"),
+        OTHER("自定义", null),
     }
 
     private lateinit var loginScreen: View
     private lateinit var loadingScreen: View
     private lateinit var failureScreen: View
     private lateinit var successScreen: View
+    private lateinit var aboutEntry: View
 
     private lateinit var wifiChip: View
     private lateinit var wifiChipIcon: ImageView
@@ -101,7 +101,9 @@ class MainActivity : Activity() {
     private var lastSuccessRequest: AuthRequest? = null
     private var lastSuccessIp = ""
     private var failurePortal = PortalUrl.DEFAULT
+    private var failureAcId = StoredState.DEFAULT_AC_ID
     private var successSequence = 0
+    private var loginTimeoutRunnable: Runnable? = null
     private var advancedExpanded = false
 
     private var wifiCallbacksRegistered = false
@@ -127,13 +129,12 @@ class MainActivity : Activity() {
         setupListeners()
         setupTextWatchers()
 
-        wifiConnected = NetworkUtils.isWifiConnected(this)
-        updateWifiUi()
-        refreshLoginState()
+        refreshWifiState()
 
         val hasSavedCredentials = storedState.autoLogin &&
             storedState.username.isNotEmpty() &&
-            storedState.password.isNotEmpty()
+            storedState.password.isNotEmpty() &&
+            selectedOperator != null
         val autoRequest = if (hasSavedCredentials) requestFromStoredState() else null
 
         if (autoRequest != null && wifiConnected) {
@@ -177,6 +178,7 @@ class MainActivity : Activity() {
         loadingScreen = findViewById(R.id.loadingScreen)
         failureScreen = findViewById(R.id.failureScreen)
         successScreen = findViewById(R.id.successScreen)
+        aboutEntry = findViewById(R.id.aboutEntry)
 
         wifiChip = findViewById(R.id.wifiChip)
         wifiChipIcon = findViewById(R.id.wifiChipIcon)
@@ -227,10 +229,14 @@ class MainActivity : Activity() {
             }
         }
         failureBackButton.setOnClickListener { showScreen(Screen.LOGIN) }
-        failureOpenPortalButton.setOnClickListener { openPortal(failurePortal) }
+        failureOpenPortalButton.setOnClickListener { openPortal(failurePortal, failureAcId) }
+        aboutEntry.setOnClickListener { AboutActivity.start(this) }
         logoutButton.setOnClickListener { performLogout() }
         openPortalButton.setOnClickListener {
-            openPortal(lastSuccessRequest?.portal ?: storedState.portal)
+            openPortal(
+                lastSuccessRequest?.portal ?: storedState.portal,
+                lastSuccessRequest?.acId ?: storedState.acId
+            )
         }
     }
 
@@ -296,12 +302,12 @@ class MainActivity : Activity() {
                 selectedOperator = OperatorOption.TELECOM
                 customDomain = ""
             }
-            "@unicom" -> {
-                selectedOperator = OperatorOption.UNICOM
+            "@bnuz" -> {
+                selectedOperator = OperatorOption.CAMPUS
                 customDomain = ""
             }
             "" -> {
-                selectedOperator = OperatorOption.NONE
+                selectedOperator = null
                 customDomain = ""
             }
             else -> {
@@ -319,8 +325,7 @@ class MainActivity : Activity() {
             operatorValue.setTextColor(getColor(R.color.text_muted))
         } else {
             val label = when (option) {
-                OperatorOption.OTHER -> "其他 $customDomain"
-                OperatorOption.NONE -> option.label
+                OperatorOption.OTHER -> "自定义 $customDomain"
                 else -> "${option.label} ${option.domain.orEmpty()}"
             }
             operatorValue.text = label
@@ -332,9 +337,8 @@ class MainActivity : Activity() {
         val labels = arrayOf(
             "中国移动  @cmcc",
             "中国电信  @telecom",
-            "中国联通  @unicom",
-            "无后缀",
-            "其他（手动输入）",
+            "校园内网  @bnuz",
+            "自定义（手动输入）",
         )
         AlertDialog.Builder(this)
             .setTitle("选择运营商")
@@ -343,9 +347,8 @@ class MainActivity : Activity() {
                 when (which) {
                     0 -> selectOperator(OperatorOption.MOBILE, "")
                     1 -> selectOperator(OperatorOption.TELECOM, "")
-                    2 -> selectOperator(OperatorOption.UNICOM, "")
-                    3 -> selectOperator(OperatorOption.NONE, "")
-                    4 -> showCustomSuffixDialog()
+                    2 -> selectOperator(OperatorOption.CAMPUS, "")
+                    3 -> showCustomSuffixDialog()
                 }
             }
             .show()
@@ -486,12 +489,19 @@ class MainActivity : Activity() {
             refreshLoginState()
             return
         }
+        if (NetworkUtils.bindProcessToWifi(this) == null) {
+            wifiConnected = false
+            updateWifiUi()
+            refreshLoginState()
+            return
+        }
         val request = requestFromForm() ?: return
 
         hideKeyboard()
         submitting = true
         currentRequest = request
         refreshLoginState()
+        scheduleLoginTimeout(request)
 
         authExecutor.execute {
             val result = AuthEngine.login(request, storedState.lastIp.ifBlank { null })
@@ -503,9 +513,21 @@ class MainActivity : Activity() {
     }
 
     private fun startAutoLogin(request: AuthRequest) {
+        if (NetworkUtils.bindProcessToWifi(this) == null) {
+            submitting = false
+            currentRequest = null
+            failurePortal = request.portal
+            failureAcId = request.acId
+            showFailure(LoginResult.Failure(
+                "未连接 Wi-Fi，请先连接校园网 Wi-Fi 后重试。",
+                "wifi_unavailable"
+            ))
+            return
+        }
         currentRequest = request
         submitting = true
         showScreen(Screen.LOADING)
+        scheduleLoginTimeout(request)
 
         authExecutor.execute {
             val result = AuthEngine.login(request, storedState.lastIp.ifBlank { null })
@@ -517,6 +539,9 @@ class MainActivity : Activity() {
     }
 
     private fun onLoginFinished(request: AuthRequest, result: LoginResult) {
+        if (currentRequest !== request) return
+        loginTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        loginTimeoutRunnable = null
         submitting = false
         when (result) {
             is LoginResult.Success -> {
@@ -541,6 +566,7 @@ class MainActivity : Activity() {
             }
             is LoginResult.Failure -> {
                 failurePortal = request.portal
+                failureAcId = request.acId
                 currentRequest = request
                 showFailure(result)
             }
@@ -693,13 +719,14 @@ class MainActivity : Activity() {
         logoutError.visibility = View.VISIBLE
     }
 
-    private fun openPortal(portal: String) {
+    private fun openPortal(portal: String, acId: String) {
         val normalized = PortalUrl.normalize(portal)
         if (normalized == null) {
             Toast.makeText(this, "认证地址无效", Toast.LENGTH_SHORT).show()
             return
         }
-        WebViewActivity.start(this, normalized)
+        val safeAcId = acId.trim().ifEmpty { StoredState.DEFAULT_AC_ID }
+        WebViewActivity.start(this, normalized, safeAcId)
     }
 
     private fun showScreen(screen: Screen) {
@@ -716,9 +743,28 @@ class MainActivity : Activity() {
     }
 
     private fun refreshWifiState() {
-        wifiConnected = NetworkUtils.isWifiConnected(this)
+        wifiConnected = NetworkUtils.bindProcessToWifi(this) != null
         updateWifiUi()
         refreshLoginState()
+    }
+
+    private fun scheduleLoginTimeout(request: AuthRequest) {
+        loginTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (currentRequest !== request || !submitting) return@Runnable
+            submitting = false
+            currentRequest = null
+            loginTimeoutRunnable = null
+            failurePortal = request.portal
+            failureAcId = request.acId
+            showFailure(LoginResult.Failure(
+                "登录超时，请确认已连接校园网 Wi-Fi 后重试。",
+                "timeout"
+            ))
+            refreshLoginState()
+        }
+        loginTimeoutRunnable = runnable
+        handler.postDelayed(runnable, 40_000L)
     }
 
     private fun updateWifiUi() {
